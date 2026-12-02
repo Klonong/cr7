@@ -61,7 +61,6 @@ export function buildOrganizationJsonLd(): Record<string, unknown> {
     },
     sameAs: [
       STORE_CONFIG.instagramUrl,
-      STORE_CONFIG.facebookUrl,
       STORE_CONFIG.youtubeChannelUrl,
       STORE_CONFIG.tiktokUrl,
       STORE_CONFIG.officialShopeeUrl,

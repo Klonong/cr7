@@ -4,11 +4,10 @@ import type { HomeContent } from "@/interface/home";
 export const STORE_CONFIG = {
   brandName: "CR7 Racing",
   // brandTagline: "Katalog Resmi Aksesori & Lampu Motor",
-  officialShopeeUrl: "https://shopee.co.id/search?keyword=cr7%20lampu%20motor",
+  officialShopeeUrl: "https://id.shp.ee/F6SivkTs",
   officialTikTokShopUrl: "https://shop.tiktok.com/",
-  instagramUrl: "https://www.instagram.com/cr7racing.id/",
-  facebookUrl: "https://www.facebook.com/cr7racing.id/",
-  youtubeChannelUrl: "https://www.youtube.com/@CR7OfficialIndonesia",
+  instagramUrl: "https://www.instagram.com/cr7racing.id?cnvx=b253MnZsbmtmMDFh",
+  youtubeChannelUrl: "https://youtube.com/@cr7racingofficial?si=IB0Xn5BZhYQ2VSwd",
   tiktokUrl: "https://www.tiktok.com/@cr7racing.id",
   whatsappConsultUrl:
     "https://wa.me/6281200000000?text=Halo%20CR7%20Racing%2C%20saya%20ingin%20tanya%20produk%20dan%20kecocokan%20aksesoris%20motor",

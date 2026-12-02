@@ -9,7 +9,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
-  FacebookIcon,
   InstagramIcon,
   TikTokIcon,
   YouTubeIcon,
@@ -27,11 +26,6 @@ const SOCIAL_LINKS = [
     name: "Instagram",
     href: STORE_CONFIG.instagramUrl,
     icon: InstagramIcon,
-  },
-  {
-    name: "Facebook",
-    href: STORE_CONFIG.facebookUrl,
-    icon: FacebookIcon,
   },
   {
     name: "YouTube",

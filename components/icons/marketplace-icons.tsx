@@ -120,23 +120,6 @@ export function InstagramIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
-export function FacebookIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      {...props}
-    >
-      <path
-        d="M14.5 21V13.2H17.1L17.5 10.1H14.5V8.15C14.5 7.25 14.75 6.64 16.04 6.64H17.65V3.88C17.37 3.84 16.41 3.75 15.3 3.75C12.97 3.75 11.38 5.17 11.38 7.78V10.1H8.75V13.2H11.38V21H14.5Z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
 export function TikTokIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg

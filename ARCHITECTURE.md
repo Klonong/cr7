@@ -84,7 +84,7 @@ components/                     # Purely presentational TSX components (zero inl
 ├── ui/                         # shadcn/ui primitives (including Carousel)
 ├── providers/                  # ThemeProvider
 ├── shared/                     # BrandLogo, ThemeToggle, OfficialStoreLinks, FloatingWhatsApp
-├── icons/                      # ShopeeIcon, TikTokShopIcon, YouTubeIcon, InstagramIcon, FacebookIcon, TikTokIcon, WhatsAppIcon
+├── icons/                      # ShopeeIcon, TikTokShopIcon, YouTubeIcon, InstagramIcon, TikTokIcon, WhatsAppIcon
 ├── layout/                     # Navbar, Footer, CommandSearch, StorefrontShell
 ├── about/                      # YouTubeShowcase (channel CTA + interactive YouTube embed player)
 ├── catalog/                    # ProductCard, MarketplaceCta, ProductQuickView, ProductDetailPurchase, ProductGallery, CatalogBrowser, SpotlightCarousel
