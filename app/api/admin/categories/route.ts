@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getMutationError } from "@/lib/server/mutation-error";
 import { requireAdminApiSession } from "@/lib/server/admin-auth";
 import { logSecurityEvent } from "@/lib/server/audit-log";
 import { categoryRepository } from "@/lib/server/category-repository";
@@ -38,9 +39,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ category: created }, { status: 201 });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Gagal membuat kategori baru.";
-    const status = message.includes("sudah terdaftar") ? 409 : 500;
+    const { message, status } = getMutationError(err, "Gagal membuat kategori baru.");
     return NextResponse.json({ error: message }, { status });
   }
 }

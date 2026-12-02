@@ -33,9 +33,10 @@ const TIKTOK_ALLOWED_HOSTS = new Set([
 ]);
 
 export function isSafeHttpUrl(url: string): boolean {
+  if (!/^https:\/\//i.test(url)) return false;
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "https:";
+    return parsed.protocol === "https:" && !parsed.username && !parsed.password;
   } catch {
     return false;
   }

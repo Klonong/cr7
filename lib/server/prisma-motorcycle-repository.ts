@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { MutationError } from "@/lib/server/mutation-error";
 import {
   isDatabaseUnavailableError,
   isPrismaConfigured,
@@ -55,7 +56,7 @@ export const prismaMotorcycleRepository: MotorcycleRepository = {
       select: { id: true },
     });
     if (duplicate) {
-      throw new Error(`Motor "${name}" sudah terdaftar di sistem.`);
+      throw new MutationError(`Motor "${name}" sudah terdaftar di sistem.`, 409);
     }
 
     const total = await prisma.motorcycle.count();
@@ -76,7 +77,7 @@ export const prismaMotorcycleRepository: MotorcycleRepository = {
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === "P2002"
       ) {
-        throw new Error(`Motor "${name}" sudah terdaftar di sistem.`);
+        throw new MutationError(`Motor "${name}" sudah terdaftar di sistem.`, 409);
       }
       throw err;
     }

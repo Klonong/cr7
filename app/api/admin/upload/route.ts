@@ -5,11 +5,13 @@ import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { requireAdminApiSession } from "@/lib/server/admin-auth";
 import { logSecurityEvent } from "@/lib/server/audit-log";
-import { checkRateLimit, getClientIp } from "@/lib/server/rate-limit";
+import { checkRateLimit, getClientIp, RateLimitUnavailableError } from "@/lib/server/rate-limit";
+import { boundedRequestBody, RequestBodyTooLargeError } from "@/lib/server/request-body";
 import { isR2Configured, uploadImageToR2 } from "@/lib/server/r2-storage";
 import { slugify } from "@/lib/format";
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB raw upload cap
+const MAX_UPLOAD_BODY_BYTES = MAX_FILE_SIZE_BYTES + 64 * 1024;
 const MAX_INPUT_PIXELS = 25_000_000; // 25 MP decompression-bomb protection
 const MAX_IMAGE_DIMENSION = 1600;
 const WEBP_QUALITY = 82;
@@ -86,23 +88,38 @@ export async function POST(request: Request) {
   if (auth.response) return auth.response;
 
   const ip = getClientIp(request);
-  const rate = checkRateLimit(
-    `upload:${auth.session.userId}:${ip}`,
-    UPLOAD_RATE_LIMIT,
-    UPLOAD_RATE_WINDOW_MS
-  );
-  if (!rate.allowed) {
+  if (!/^multipart\/form-data(?:\s*;|$)/i.test(request.headers.get("content-type") ?? "")) {
     return NextResponse.json(
-      { error: "Terlalu banyak unggahan gambar. Coba lagi beberapa menit lagi." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(rate.retryAfterSeconds) },
-      }
+      { error: "Permintaan unggah harus berupa multipart/form-data." },
+      { status: 415 }
     );
   }
 
   try {
-    const formData = await request.formData();
+    const rate = await checkRateLimit(
+      `upload:${auth.session.userId}`,
+      UPLOAD_RATE_LIMIT,
+      UPLOAD_RATE_WINDOW_MS
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Terlalu banyak unggahan gambar. Coba lagi beberapa menit lagi." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds) },
+        }
+      );
+    }
+
+    const formData = await boundedRequestBody(request, MAX_UPLOAD_BODY_BYTES)
+      .formData()
+      .catch((err: unknown) => {
+        if (err instanceof RequestBodyTooLargeError) throw err;
+        return null;
+      });
+    if (!formData) {
+      return NextResponse.json({ error: "Data unggahan tidak valid." }, { status: 400 });
+    }
     const file = formData.get("file");
     const rawFolder =
       typeof formData.get("folder") === "string"
@@ -229,7 +246,13 @@ export async function POST(request: Request) {
       { url: `/uploads/${filename}`, storage: "local" },
       { status: 201 }
     );
-  } catch {
+  } catch (err) {
+    if (err instanceof RequestBodyTooLargeError) {
+      return NextResponse.json({ error: "Permintaan unggah terlalu besar." }, { status: 413 });
+    }
+    if (err instanceof RateLimitUnavailableError) {
+      return NextResponse.json({ error: "Layanan unggah belum tersedia. Coba lagi nanti." }, { status: 503 });
+    }
     return NextResponse.json(
       { error: "Gagal mengunggah gambar ke storage." },
       { status: 500 }

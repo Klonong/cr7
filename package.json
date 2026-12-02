@@ -12,10 +12,21 @@
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "db:bootstrap-admin": "tsx prisma/seed.ts --admin-only",
     "db:studio": "prisma studio"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.0",
+    "@prisma/config": {
+      "deepmerge-ts": "^8.0.0",
+      "effect": "^3.22.1"
+    },
+    "@ts-morph/common": {
+      "minimatch": "^11.0.8"
+    }
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1178.0",

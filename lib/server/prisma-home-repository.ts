@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { EMPTY_HOME_CONTENT } from "@/config/store";
+import { isSafeLinkHref } from "@/lib/validation/home";
 import {
   isDatabaseUnavailableError,
   isPrismaConfigured,
@@ -37,7 +38,9 @@ function mapHighlight(row: {
     imageUrl: row.imageUrl,
     imageAlt: row.imageAlt,
     ctaLabel: row.ctaLabel,
-    ctaHref: row.ctaHref,
+    ctaHref: isSafeLinkHref(row.ctaHref)
+      ? row.ctaHref.trim()
+      : EMPTY_HOME_CONTENT.hero.primaryCtaHref,
     active: row.active,
   };
 }
@@ -53,10 +56,15 @@ export const prismaHomeRepository: HomeRepository = {
         }),
       ]);
 
+      const hero = (settings?.hero as unknown as HomeHeroSettings) ??
+        EMPTY_HOME_CONTENT.hero;
       return {
-        hero:
-          (settings?.hero as unknown as HomeHeroSettings) ??
-          EMPTY_HOME_CONTENT.hero,
+        hero: {
+          ...hero,
+          primaryCtaHref: isSafeLinkHref(hero.primaryCtaHref)
+            ? hero.primaryCtaHref.trim()
+            : EMPTY_HOME_CONTENT.hero.primaryCtaHref,
+        },
         sections:
           (settings?.sections as unknown as HomeSectionSettings) ??
           EMPTY_HOME_CONTENT.sections,

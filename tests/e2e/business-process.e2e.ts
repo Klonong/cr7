@@ -244,10 +244,10 @@ async function main() {
     ) => {
       const headers = new Headers();
       if (options.cookie) headers.set("Cookie", options.cookie);
-      if (options.origin !== undefined && options.origin !== null) {
+      if (typeof options.origin === "string") {
         headers.set("Origin", options.origin);
       } else if (
-        options.method &&
+        options.origin === undefined && options.method &&
         ["POST", "PUT", "PATCH", "DELETE"].includes(options.method.toUpperCase())
       ) {
         headers.set("Origin", baseUrl);
@@ -280,6 +280,20 @@ async function main() {
 
     // =========================================================================
     // SUITE 1: AUTHENTICATION, JWT, RATE LIMITING & CSRF
+    await runCase("Security", "Requires a same-origin login and caps the login body", async () => {
+      const missingOrigin = await api("/api/admin/login", {
+        method: "POST",
+        origin: null,
+        json: { username: superUsername, password: superPassword },
+      });
+      assert.equal(missingOrigin.status, 403);
+
+      const largeBody = await api("/api/admin/login", {
+        method: "POST",
+        json: { username: superUsername, password: "a".repeat(4096) },
+      });
+      assert.equal(largeBody.status, 413);
+    });
     // =========================================================================
     await runCase("Auth", "Blocks unauthenticated access to protected admin endpoints", async () => {
       const checks = await Promise.all([

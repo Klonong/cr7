@@ -43,6 +43,7 @@ import {
   useAdminUsers,
 } from "@/hooks/admin/use-admin-users";
 import { cn } from "@/lib/utils";
+import { MIN_ADMIN_PASSWORD_LENGTH } from "@/lib/validation/admin-user";
 import type { AdminRole, AdminUserPublic } from "@/interface/api";
 
 interface AdminUsersManagerProps {
@@ -431,7 +432,7 @@ export function AdminUsersManager({
                   required
                   minLength={8}
                   autoComplete="new-password"
-                  placeholder="Minimal 8 karakter"
+                  placeholder={`Minimal ${MIN_ADMIN_PASSWORD_LENGTH} karakter`}
                   value={state.createPassword}
                   onChange={(e) => state.setCreatePassword(e.target.value)}
                 />
@@ -557,7 +558,7 @@ export function AdminUsersManager({
                   required
                   minLength={8}
                   autoComplete="new-password"
-                  placeholder="Minimal 8 karakter"
+                  placeholder={`Minimal ${MIN_ADMIN_PASSWORD_LENGTH} karakter`}
                   value={state.newPassword}
                   onChange={(e) => state.setNewPassword(e.target.value)}
                 />

@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { MutationError } from "@/lib/server/mutation-error";
 import { slugify } from "@/lib/format";
 import {
   isDatabaseUnavailableError,
@@ -192,10 +193,10 @@ export const prismaCatalogRepository: CatalogRepository = {
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError) {
         if (err.code === "P2002") {
-          throw new Error("Kode SKU atau URL slug produk sudah terdaftar.");
+          throw new MutationError("Kode SKU atau URL slug produk sudah terdaftar.", 409);
         }
         if (err.code === "P2003") {
-          throw new Error("Kategori produk yang dipilih tidak ditemukan.");
+          throw new MutationError("Kategori produk yang dipilih tidak ditemukan.", 400);
         }
       }
       throw err;
@@ -294,10 +295,10 @@ export const prismaCatalogRepository: CatalogRepository = {
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError) {
         if (err.code === "P2002") {
-          throw new Error("Kode SKU atau URL slug sudah digunakan produk lain.");
+          throw new MutationError("Kode SKU atau URL slug sudah digunakan produk lain.", 409);
         }
         if (err.code === "P2003") {
-          throw new Error("Kategori produk yang dipilih tidak ditemukan.");
+          throw new MutationError("Kategori produk yang dipilih tidak ditemukan.", 400);
         }
       }
       throw err;

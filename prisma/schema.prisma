@@ -26,6 +26,15 @@ model AdminUser {
   @@map("admin_users")
 }
 
+model AdminRateLimit {
+  key       String   @id
+  hits      Int
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("admin_rate_limits")
+}
+
 model Category {
   slug        String    @id
   name        String

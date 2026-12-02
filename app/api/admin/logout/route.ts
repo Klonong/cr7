@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import {
   ADMIN_COOKIE_NAME,
-  getAdminSession,
+  getAdminRequestSession,
+  getSessionCookieOptions,
   revokeAdminSessions,
 } from "@/lib/server/admin-auth";
 import { logSecurityEvent } from "@/lib/server/audit-log";
 import { getClientIp } from "@/lib/server/rate-limit";
 
 export async function POST(request: Request) {
-  const session = await getAdminSession();
+  const { session, response: authError } = await getAdminRequestSession(request);
+  if (authError) return authError;
   if (session) {
     await revokeAdminSessions(session.userId);
     logSecurityEvent({
@@ -19,12 +21,6 @@ export async function POST(request: Request) {
   }
 
   const response = NextResponse.json({ ok: true });
-  response.cookies.set(ADMIN_COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 0,
-  });
+  response.cookies.set(ADMIN_COOKIE_NAME, "", getSessionCookieOptions(0));
   return response;
 }

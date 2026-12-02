@@ -34,3 +34,13 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Admin security setup
+
+Set `DATABASE_URL` and a unique, random `JWT_SECRET` of at least 32 characters in the hosting environment. Apply the committed migrations with `npx prisma migrate deploy` before serving admin requests. Login and upload limits use PostgreSQL so every app instance shares the same counters.
+
+Set `ADMIN_SEED_USERNAME` and a unique `ADMIN_SEED_PASSWORD` of at least 15 characters, then run `npm run db:bootstrap-admin` to create a super-admin without loading demo data. This command leaves an existing account's password unchanged. To recover an installation that used the old demo password, bootstrap a new username and then reset or deactivate the old account in the admin panel. Rotate any JWT secret previously shared or copied from the old template.
+
+Browser admin writes require the request's same-origin `Origin` header. For a self-hosted reverse proxy, preserve the public `Host` and set the forwarded protocol at the ingress. To enable per-IP login limits, `TRUSTED_CLIENT_IP_HEADER` can name a header your ingress always overwrites with one client IP. Vercel uses its platform-provided `X-Forwarded-For`.
+
+Keep Cloudflare R2 credentials in the hosting environment or an ignored local `.env`. Revoke any keys that were committed to Git, and install replacement bucket-scoped credentials in the host.

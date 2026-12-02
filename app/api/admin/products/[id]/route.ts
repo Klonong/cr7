@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getMutationError } from "@/lib/server/mutation-error";
 import { requireAdminApiSession } from "@/lib/server/admin-auth";
 import { logSecurityEvent } from "@/lib/server/audit-log";
 import { catalogRepository } from "@/lib/server/catalog-repository";
@@ -81,9 +82,7 @@ export async function PUT(
 
     return NextResponse.json({ product: updated });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Gagal memperbarui produk.";
-    const status = message.includes("sudah digunakan") ? 409 : 500;
+    const { message, status } = getMutationError(err, "Gagal memperbarui produk.");
     return NextResponse.json({ error: message }, { status });
   }
 }

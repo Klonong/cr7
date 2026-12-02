@@ -59,7 +59,6 @@ export interface AdminUserRepository {
   findAllPublic(): Promise<AdminUserPublic[]>;
   findByUsername(username: string): Promise<AdminUserRecord | null>;
   findById(id: string): Promise<AdminUserRecord | null>;
-  countActiveSuperAdmins(): Promise<number>;
   create(input: {
     username: string;
     passwordHash: string;
@@ -71,10 +70,13 @@ export interface AdminUserRepository {
       passwordHash?: string;
       role?: AdminRole;
       isActive?: boolean;
-      bumpTokenVersion?: boolean;
     }
-  ): Promise<AdminUserPublic | null>;
-  delete(id: string): Promise<boolean>;
+  ): Promise<{
+    user: AdminUserPublic;
+    tokenVersion: number;
+    sessionsRevoked: boolean;
+  } | null>;
+  delete(id: string): Promise<{ username: string } | null>;
   ensureDefaultAdmin(
     username: string,
     passwordHash: string

@@ -4,13 +4,13 @@ import { cookies, headers } from "next/headers";
 import { connection, NextResponse } from "next/server";
 import { adminUserRepository } from "@/lib/server/admin-user-repository";
 import { logSecurityEvent } from "@/lib/server/audit-log";
-import { verifyPassword } from "@/lib/server/password";
+import { isLegacyDemoPassword, verifyPassword } from "@/lib/server/password";
 import {
   isDatabaseUnavailableError,
   isPrismaConfigured,
 } from "@/lib/server/prisma";
 import { getClientIp } from "@/lib/server/rate-limit";
-import type { AdminJwtPayload, AdminRole, AdminSession } from "@/interface/api";
+import type { AdminJwtPayload, AdminRole, AdminSession, AdminUserRecord } from "@/interface/api";
 
 export const ADMIN_COOKIE_NAME = "cr7_admin_token";
 
@@ -18,6 +18,9 @@ const JWT_ISSUER = "cr7-racing";
 const JWT_AUDIENCE = "cr7-racing-admin";
 const DEFAULT_TTL_SECONDS = 60 * 60 * 2; // 2 hours
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const LEGACY_JWT_SECRET_SHA256 =
+  "2f72e252eaf3913ee83caca6ad8779636536eaea81f593e62ffee0bcb6cf382a";
+const DUMMY_PASSWORD_HASH = `scrypt$${"0".repeat(32)}$${"0".repeat(128)}`;
 
 const DEV_EPHEMERAL_SECRET = crypto.randomBytes(32).toString("hex");
 
@@ -25,13 +28,18 @@ function getJwtSecretBytes(): Uint8Array {
   const secret = process.env.JWT_SECRET?.trim();
   const isProd = process.env.NODE_ENV === "production";
 
-  if (!secret || secret.length < 32) {
+  if (
+    !secret ||
+    secret.length < 32 ||
+    crypto.createHash("sha256").update(secret).digest("hex") ===
+      LEGACY_JWT_SECRET_SHA256
+  ) {
     if (isProd) {
       throw new Error(
-        "FATAL: JWT_SECRET environment variable must be configured (>= 32 characters) in production."
+        "JWT_SECRET must be a unique secret of at least 32 characters in production."
       );
     }
-    return new TextEncoder().encode(secret || DEV_EPHEMERAL_SECRET);
+    return new TextEncoder().encode(DEV_EPHEMERAL_SECRET);
   }
 
   return new TextEncoder().encode(secret);
@@ -117,40 +125,36 @@ export async function verifyAdminJwt(
   }
 }
 
-/**
- * Authenticates admin strictly against PostgreSQL `admin_users` table (zero .env bypass).
- * Throws a clear DatabaseNotReady error if PostgreSQL hasn't been migrated yet.
- */
-export async function authenticateAdmin(
-  username: string,
-  password: string
-): Promise<AdminSession | null> {
-  const normalizedUsername = username.trim().toLowerCase();
-  if (!normalizedUsername || !password) return null;
-
+export async function findAdminForLogin(username: string): Promise<AdminUserRecord | null> {
   if (!isPrismaConfigured()) {
     throw new Error("DATABASE_NOT_READY");
   }
-
   try {
-    const user = await adminUserRepository.findByUsername(normalizedUsername);
-    if (!user || !user.isActive) return null;
-
-    const valid = await verifyPassword(password, user.passwordHash);
-    if (!valid) return null;
-
-    return {
-      userId: user.id,
-      username: user.username,
-      role: user.role,
-      tokenVersion: user.tokenVersion,
-    };
+    return await adminUserRepository.findByUsername(username);
   } catch (err) {
     if (isDatabaseUnavailableError(err)) {
       throw new Error("DATABASE_NOT_READY");
     }
     throw err;
   }
+}
+
+export async function verifyAdminCredentials(
+  user: AdminUserRecord | null,
+  password: string
+): Promise<AdminSession | null> {
+  const valid = await verifyPassword(
+    password,
+    user?.isActive ? user.passwordHash : DUMMY_PASSWORD_HASH
+  );
+  if (!user?.isActive || !valid || isLegacyDemoPassword(password)) return null;
+
+  return {
+    userId: user.id,
+    username: user.username,
+    role: user.role,
+    tokenVersion: user.tokenVersion,
+  };
 }
 
 /**
@@ -167,44 +171,56 @@ export async function revokeAdminSessions(userId: string): Promise<void> {
   }
 }
 
-function isValidCsrfOrigin(request: Request): boolean {
-  if (!MUTATING_METHODS.has(request.method.toUpperCase())) return true;
+export function rejectInvalidAdminOrigin(request: Request): NextResponse | null {
+  if (!MUTATING_METHODS.has(request.method.toUpperCase())) return null;
 
-  const authHeader = request.headers.get("authorization");
-  if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
-    return true;
+  const target = new URL(request.url);
+  const host = request.headers.get("host") ?? target.host;
+  if (request.headers.get("origin") === `${target.protocol}//${host.toLowerCase()}`) {
+    return null;
   }
 
-  const origin = request.headers.get("origin");
-  const host =
-    request.headers.get("x-forwarded-host") || request.headers.get("host");
+  logSecurityEvent({
+    event: "CSRF_ORIGIN_BLOCKED",
+    ip: getClientIp(request),
+    detail: `${request.method} ${target.pathname}`,
+  });
+  return NextResponse.json(
+    { error: "Permintaan ditolak (Origin tidak valid)." },
+    { status: 403 }
+  );
+}
 
-  if (!origin || !host) {
-    return !origin;
-  }
+async function getBearerAdminSession(authorization: string | null) {
+  if (!authorization?.toLowerCase().startsWith("bearer ")) return null;
+  return verifyAdminJwt(authorization.slice(7).trim());
+}
 
-  try {
-    const parsedOrigin = new URL(origin);
-    return parsedOrigin.host.toLowerCase() === host.toLowerCase();
-  } catch {
-    return false;
-  }
+async function getCookieAdminSession() {
+  const cookieStore = await cookies();
+  const cookieToken = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
+  return verifyAdminJwt(cookieToken);
 }
 
 export async function getAdminSession(): Promise<AdminSession | null> {
   await connection();
-
   const headerStore = await headers();
-  const authHeader = headerStore.get("authorization");
-  if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
-    const bearerToken = authHeader.slice(7).trim();
-    const fromHeader = await verifyAdminJwt(bearerToken);
-    if (fromHeader) return fromHeader;
-  }
+  return (
+    (await getBearerAdminSession(headerStore.get("authorization"))) ??
+    (await getCookieAdminSession())
+  );
+}
 
-  const cookieStore = await cookies();
-  const cookieToken = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
-  return verifyAdminJwt(cookieToken);
+export async function getAdminRequestSession(request: Request): Promise<
+  | { session: AdminSession | null; response?: never }
+  | { session?: never; response: NextResponse }
+> {
+  const bearerSession = await getBearerAdminSession(request.headers.get("authorization"));
+  if (bearerSession) return { session: bearerSession };
+
+  const response = rejectInvalidAdminOrigin(request);
+  if (response) return { response };
+  return { session: await getCookieAdminSession() };
 }
 
 export async function requireAdminApiSession(options?: {
@@ -214,21 +230,11 @@ export async function requireAdminApiSession(options?: {
   | { session: AdminSession; response?: never }
   | { session?: never; response: NextResponse }
 > {
-  if (options?.request && !isValidCsrfOrigin(options.request)) {
-    logSecurityEvent({
-      event: "CSRF_ORIGIN_BLOCKED",
-      ip: getClientIp(options.request),
-      detail: `${options.request.method} ${new URL(options.request.url).pathname}`,
-    });
-    return {
-      response: NextResponse.json(
-        { error: "Permintaan ditolak (Origin tidak valid)." },
-        { status: 403 }
-      ),
-    };
-  }
-
-  const session = await getAdminSession();
+  const auth = options?.request
+    ? await getAdminRequestSession(options.request)
+    : { session: await getAdminSession(), response: undefined };
+  if (auth.response) return { response: auth.response };
+  const session = auth.session;
   if (!session) {
     return {
       response: NextResponse.json(

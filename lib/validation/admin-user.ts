@@ -7,6 +7,7 @@ import type {
 
 const USERNAME_REGEX = /^[a-z0-9_.-]{3,32}$/;
 const VALID_ROLES = new Set<AdminRole>(["ADMIN", "SUPER_ADMIN"]);
+export const MIN_ADMIN_PASSWORD_LENGTH = 15;
 
 export function validateAdminUserCreate(
   raw: unknown
@@ -29,10 +30,10 @@ export function validateAdminUserCreate(
         "Username harus 3–32 karakter (huruf kecil, angka, titik, strip, atau underscore).",
     };
   }
-  if (password.length < 8 || password.length > 128) {
+  if (password.length < MIN_ADMIN_PASSWORD_LENGTH || password.length > 128) {
     return {
       ok: false,
-      error: "Password minimal 8 karakter (maksimal 128 karakter).",
+      error: `Password minimal ${MIN_ADMIN_PASSWORD_LENGTH} karakter (maksimal 128 karakter).`,
     };
   }
   if (!VALID_ROLES.has(roleCandidate as AdminRole)) {
@@ -60,10 +61,10 @@ export function validateAdminUserUpdate(
   const result: AdminUserUpdateInput = {};
 
   if (typeof body.password === "string" && body.password.length > 0) {
-    if (body.password.length < 8 || body.password.length > 128) {
+    if (body.password.length < MIN_ADMIN_PASSWORD_LENGTH || body.password.length > 128) {
       return {
         ok: false,
-        error: "Password baru minimal 8 karakter (maksimal 128 karakter).",
+        error: `Password baru minimal ${MIN_ADMIN_PASSWORD_LENGTH} karakter (maksimal 128 karakter).`,
       };
     }
     result.password = body.password;

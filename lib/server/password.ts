@@ -4,6 +4,15 @@ import { promisify } from "util";
 const scryptAsync = promisify(crypto.scrypt);
 const KEY_LENGTH = 64;
 const PREFIX = "scrypt";
+const LEGACY_DEMO_PASSWORD_SHA256 =
+  "39e8dd57bb2d62c8053f18770c75110ab1fa548730cc1f29ad527c6fc0306e25";
+
+export function isLegacyDemoPassword(password: string): boolean {
+  return (
+    crypto.createHash("sha256").update(password).digest("hex") ===
+    LEGACY_DEMO_PASSWORD_SHA256
+  );
+}
 
 /**
  * Hashes a plaintext password asynchronously using Node's native scrypt

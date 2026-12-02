@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { MutationError } from "@/lib/server/mutation-error";
 import { slugify } from "@/lib/format";
 import {
   isDatabaseUnavailableError,
@@ -58,7 +59,7 @@ export const prismaCategoryRepository: CategoryRepository = {
   async create(input: CategoryInput): Promise<Category> {
     const slug = slugify(input.slug || input.name);
     if (!slug) {
-      throw new Error("Slug kategori tidak valid.");
+      throw new MutationError("Slug kategori tidak valid.", 400);
     }
 
     const total = await prisma.category.count();
@@ -79,7 +80,7 @@ export const prismaCategoryRepository: CategoryRepository = {
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === "P2002"
       ) {
-        throw new Error(`Kategori dengan slug "${slug}" sudah terdaftar.`);
+        throw new MutationError(`Kategori dengan slug "${slug}" sudah terdaftar.`, 409);
       }
       throw err;
     }
@@ -115,8 +116,9 @@ export const prismaCategoryRepository: CategoryRepository = {
       if (err instanceof Prisma.PrismaClientKnownRequestError) {
         if (err.code === "P2025") return false;
         if (err.code === "P2003") {
-          throw new Error(
-            "Kategori ini masih digunakan oleh produk aktif. Pindahkan produk terlebih dahulu."
+          throw new MutationError(
+            "Kategori ini masih digunakan oleh produk aktif. Pindahkan produk terlebih dahulu.",
+            409
           );
         }
       }

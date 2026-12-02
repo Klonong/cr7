@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getMutationError } from "@/lib/server/mutation-error";
 import { requireAdminApiSession } from "@/lib/server/admin-auth";
 import { logSecurityEvent } from "@/lib/server/audit-log";
 import { categoryRepository } from "@/lib/server/category-repository";
@@ -88,9 +89,7 @@ export async function DELETE(
 
     return NextResponse.json({ ok: true, id: slug });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Gagal menghapus kategori.";
-    const status = message.includes("masih digunakan") ? 409 : 500;
+    const { message, status } = getMutationError(err, "Gagal menghapus kategori.");
     return NextResponse.json({ error: message }, { status });
   }
 }

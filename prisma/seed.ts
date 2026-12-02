@@ -5,26 +5,26 @@ import {
   SEED_MOTORCYCLES,
   SEED_PRODUCTS,
 } from "./seed-data";
-import { hashPassword } from "../lib/server/password";
+import { hashPassword, isLegacyDemoPassword } from "../lib/server/password";
+import { MIN_ADMIN_PASSWORD_LENGTH, validateAdminUserCreate } from "../lib/validation/admin-user";
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.log("Seeding CR7 Racing PostgreSQL database...");
 
-  // 1. Default Super Admin User (strictly in PostgreSQL admin_users)
-  const adminUsername = (
-    process.env.ADMIN_SEED_USERNAME ||
-    process.env.ADMIN_USERNAME ||
-    "admin"
-  )
-    .trim()
-    .toLowerCase();
-  const adminPassword =
-    process.env.ADMIN_SEED_PASSWORD ||
-    process.env.ADMIN_PASSWORD ||
-    "cr7admin2026";
+  const validated = validateAdminUserCreate({
+    username: process.env.ADMIN_SEED_USERNAME || process.env.ADMIN_USERNAME,
+    password: process.env.ADMIN_SEED_PASSWORD || process.env.ADMIN_PASSWORD,
+    role: "SUPER_ADMIN",
+  });
+  if (!validated.ok || isLegacyDemoPassword(validated.data.password)) {
+    throw new Error(
+      `Set ADMIN_SEED_USERNAME and a unique ADMIN_SEED_PASSWORD of at least ${MIN_ADMIN_PASSWORD_LENGTH} characters before seeding.`
+    );
+  }
 
+  const { username: adminUsername, password: adminPassword } = validated.data;
   const passwordHash = await hashPassword(adminPassword);
 
   await prisma.adminUser.upsert({
@@ -38,6 +38,7 @@ async function main() {
     },
   });
   console.log(`✓ Admin user ready in database: ${adminUsername}`);
+  if (process.argv.includes("--admin-only")) return;
 
   // 2. Imageless Categories
   for (let i = 0; i < SEED_CATEGORIES.length; i++) {

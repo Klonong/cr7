@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { MutationError } from "@/lib/server/mutation-error";
 import { prisma } from "@/lib/server/prisma";
 import type {
   AdminRole,
@@ -47,6 +48,24 @@ function mapAdminUserPublic(row: {
   };
 }
 
+async function serializeAdminWrite<T>(write: (tx: Prisma.TransactionClient) => Promise<T>) {
+  return prisma.$transaction(async (tx) => {
+    // Lock before reading the active admins so two removals cannot pass together.
+    await tx.$executeRaw`LOCK TABLE "admin_users" IN SHARE ROW EXCLUSIVE MODE`;
+    return write(tx);
+  });
+}
+
+async function requireAnotherActiveSuperAdmin(tx: Prisma.TransactionClient, id: string) {
+  const other = await tx.adminUser.findFirst({
+    where: { id: { not: id }, role: "SUPER_ADMIN", isActive: true },
+    select: { id: true },
+  });
+  if (!other) {
+    throw new MutationError("Minimal harus ada 1 akun Super Admin yang aktif di database.", 409);
+  }
+}
+
 export const prismaAdminUserRepository: AdminUserRepository = {
   async findAllPublic(): Promise<AdminUserPublic[]> {
     const rows = await prisma.adminUser.findMany({
@@ -77,12 +96,6 @@ export const prismaAdminUserRepository: AdminUserRepository = {
     return row ? mapAdminUser(row) : null;
   },
 
-  async countActiveSuperAdmins(): Promise<number> {
-    return prisma.adminUser.count({
-      where: { role: "SUPER_ADMIN", isActive: true },
-    });
-  },
-
   async create(input): Promise<AdminUserPublic> {
     const username = input.username.trim().toLowerCase();
     try {
@@ -108,15 +121,30 @@ export const prismaAdminUserRepository: AdminUserRepository = {
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === "P2002"
       ) {
-        throw new Error(`Username "${username}" sudah terdaftar.`);
+        throw new MutationError(`Username "${username}" sudah terdaftar.`, 409);
       }
       throw err;
     }
   },
 
-  async update(id, input): Promise<AdminUserPublic | null> {
-    try {
-      const updated = await prisma.adminUser.update({
+  async update(id, input) {
+    return serializeAdminWrite(async (tx) => {
+      const target = await tx.adminUser.findUnique({ where: { id } });
+      if (!target) return null;
+
+      if (
+        target.role === "SUPER_ADMIN" && target.isActive &&
+        (input.isActive === false || input.role === "ADMIN")
+      ) {
+        await requireAnotherActiveSuperAdmin(tx, id);
+      }
+
+      const sessionsRevoked =
+        Boolean(input.passwordHash) ||
+        (input.role !== undefined && input.role !== target.role) ||
+        (input.isActive !== undefined && input.isActive !== target.isActive);
+
+      const updated = await tx.adminUser.update({
         where: { id },
         data: {
           ...(input.passwordHash ? { passwordHash: input.passwordHash } : {}),
@@ -124,7 +152,7 @@ export const prismaAdminUserRepository: AdminUserRepository = {
           ...(typeof input.isActive === "boolean"
             ? { isActive: input.isActive }
             : {}),
-          ...(input.bumpTokenVersion
+          ...(sessionsRevoked
             ? { tokenVersion: { increment: 1 } }
             : {}),
         },
@@ -135,33 +163,27 @@ export const prismaAdminUserRepository: AdminUserRepository = {
           isActive: true,
           createdAt: true,
           updatedAt: true,
+          tokenVersion: true,
         },
       });
-      return mapAdminUserPublic(updated);
-    } catch (err) {
-      if (
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === "P2025"
-      ) {
-        return null;
-      }
-      throw err;
-    }
+      return {
+        user: mapAdminUserPublic(updated),
+        tokenVersion: updated.tokenVersion,
+        sessionsRevoked,
+      };
+    });
   },
 
-  async delete(id: string): Promise<boolean> {
-    try {
-      await prisma.adminUser.delete({ where: { id } });
-      return true;
-    } catch (err) {
-      if (
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === "P2025"
-      ) {
-        return false;
+  async delete(id) {
+    return serializeAdminWrite(async (tx) => {
+      const target = await tx.adminUser.findUnique({ where: { id } });
+      if (!target) return null;
+      if (target.role === "SUPER_ADMIN" && target.isActive) {
+        await requireAnotherActiveSuperAdmin(tx, id);
       }
-      throw err;
-    }
+      await tx.adminUser.delete({ where: { id } });
+      return { username: target.username };
+    });
   },
 
   async ensureDefaultAdmin(

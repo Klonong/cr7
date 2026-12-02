@@ -18,11 +18,20 @@ const VALID_ICONS = new Set<TrustIconName>([
   "zap",
   "wrench",
 ]);
+const INTERNAL_LINK_ORIGIN = "https://internal.invalid";
 
-export function isSafeLinkHref(href: string): boolean {
+export function isSafeLinkHref(href: unknown): href is string {
+  if (typeof href !== "string") return false;
   const trimmed = href.trim();
-  if (!trimmed || trimmed.length > 300) return false;
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  if (!trimmed || trimmed.length > 300 || /[\t\r\n]/.test(trimmed)) return false;
+  if (trimmed.startsWith("/")) {
+    if (trimmed.startsWith("//") || trimmed.includes("\\")) return false;
+    try {
+      return new URL(trimmed, INTERNAL_LINK_ORIGIN).origin === INTERNAL_LINK_ORIGIN;
+    } catch {
+      return false;
+    }
+  }
   return isSafeHttpUrl(trimmed);
 }
 

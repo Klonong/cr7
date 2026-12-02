@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getMutationError } from "@/lib/server/mutation-error";
 import { requireAdminApiSession } from "@/lib/server/admin-auth";
 import { logSecurityEvent } from "@/lib/server/audit-log";
 import { motorcycleRepository } from "@/lib/server/motorcycle-repository";
@@ -38,9 +39,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ motorcycle }, { status: 201 });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Gagal menambahkan motor.";
-    const status = message.includes("sudah terdaftar") ? 409 : 500;
+    const { message, status } = getMutationError(err, "Gagal menambahkan motor.");
     return NextResponse.json({ error: message }, { status });
   }
 }
