@@ -1,5 +1,6 @@
 import { DEFAULT_PRODUCT_IMAGE, PRODUCT_BADGES } from "@/config/store";
 import { slugify } from "@/lib/format";
+import { isR2ImageKey, R2_MEDIA_PATH } from "@/lib/r2-media";
 import type {
   CategorySlug,
   ProductBadge,
@@ -77,6 +78,10 @@ export function isSafeLocalImageUrl(src: string): boolean {
   const trimmed = src.trim();
   if (!trimmed || trimmed.includes("..")) return false;
   if (LOCAL_IMAGE_PATH_REGEX.test(trimmed)) return true;
+  const mediaPrefix = `${R2_MEDIA_PATH}/`;
+  if (trimmed.startsWith(mediaPrefix)) {
+    return isR2ImageKey(trimmed.slice(mediaPrefix.length));
+  }
 
   const allowedOrigin = getAllowedR2Origin();
   if (!allowedOrigin) return false;

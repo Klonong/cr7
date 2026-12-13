@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -21,6 +20,7 @@ import { Separator } from "@/components/ui/separator";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { buttonVariants } from "@/components/ui/button";
 import { MarketplaceCta } from "@/components/catalog/marketplace-cta";
+import { ProductPhoto } from "@/components/catalog/product-photo";
 import { useProductVariant } from "@/hooks/catalog/use-product-variant";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -64,7 +64,7 @@ export function ProductQuickView({
           <div className="bg-muted/60 p-4 sm:p-5 flex flex-col gap-3 border-b md:border-b-0 md:border-r border-border">
             <div className="relative overflow-hidden rounded-lg border border-border bg-muted">
               <AspectRatio ratio={1}>
-                <Image
+                <ProductPhoto
                   src={activeImage.url}
                   alt={activeImage.alt}
                   fill
@@ -94,7 +94,7 @@ export function ProductQuickView({
                         : "border-border opacity-70 hover:opacity-100"
                     )}
                   >
-                    <Image
+                    <ProductPhoto
                       src={img.url}
                       alt={img.alt}
                       fill

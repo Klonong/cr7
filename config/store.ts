@@ -1,6 +1,11 @@
 import type { MotorcycleType, ProductBadge } from "@/interface/catalog";
 import type { HomeContent } from "@/interface/home";
 
+const whatsappContactNumber = "0895 4009 99132";
+const whatsappInternationalNumber = whatsappContactNumber
+  .replace(/\s/g, "")
+  .replace(/^0/, "62");
+
 export const STORE_CONFIG = {
   brandName: "CR7 Racing",
   // brandTagline: "Katalog Resmi Aksesori & Lampu Motor",
@@ -9,8 +14,8 @@ export const STORE_CONFIG = {
   instagramUrl: "https://www.instagram.com/cr7racing.id?cnvx=b253MnZsbmtmMDFh",
   youtubeChannelUrl: "https://youtube.com/@cr7racingofficial?si=IB0Xn5BZhYQ2VSwd",
   tiktokUrl: "https://www.tiktok.com/@cr7racing.id",
-  whatsappConsultUrl:
-    "https://wa.me/6281200000000?text=Halo%20CR7%20Racing%2C%20saya%20ingin%20tanya%20produk%20dan%20kecocokan%20aksesoris%20motor",
+  whatsappContactNumber,
+  whatsappConsultUrl: `https://wa.me/${whatsappInternationalNumber}?text=Halo%20CR7%20Racing%2C%20saya%20ingin%20tanya%20produk%20dan%20kecocokan%20aksesoris%20motor`,
   operatingHours: "Senin – Sabtu · 09:00 – 18:00 WIB",
   location: "Jakarta, Indonesia",
 } as const;

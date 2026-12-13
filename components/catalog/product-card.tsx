@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Eye, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -13,6 +12,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { MarketplaceCta } from "@/components/catalog/marketplace-cta";
+import { ProductPhoto } from "@/components/catalog/product-photo";
 import { useProductCard } from "@/hooks/catalog/use-product-card";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -61,7 +61,7 @@ export function ProductCard({
           aria-label={`Lihat detail ${product.name}`}
         >
           <AspectRatio ratio={1}>
-            <Image
+            <ProductPhoto
               src={activeImageUrl}
               alt={primaryImage.alt}
               fill

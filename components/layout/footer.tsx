@@ -145,7 +145,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 className={cn(
                   buttonVariants({ variant: "outline" }),
-                  "h-10 w-full justify-between border-white/20 bg-white/10 px-3.5 text-xs font-medium text-[#fefefe] hover:bg-white/20 hover:text-[#fefefe]"
+                  "h-auto min-h-11 w-full justify-between border-white/20 bg-white/10 px-3.5 py-1.5 text-left text-xs font-medium text-[#fefefe] hover:bg-white/20 hover:text-[#fefefe]"
                 )}
               >
                 <span className="inline-flex items-center gap-2">
@@ -153,7 +153,10 @@ export function Footer() {
                     className="size-4 text-[#25D366]"
                     aria-hidden="true"
                   />
-                  Tanya Kecocokan via WhatsApp
+                  <span>
+                    <span className="block">Tanya Kecocokan via WhatsApp</span>
+                    <span className="block text-zinc-300">{STORE_CONFIG.whatsappContactNumber}</span>
+                  </span>
                 </span>
                 <ExternalLink
                   className="size-3.5 opacity-80"

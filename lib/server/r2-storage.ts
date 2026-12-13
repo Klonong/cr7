@@ -1,8 +1,13 @@
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
+  NoSuchKey,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { isR2ImageKey, R2_MEDIA_PATH } from "@/lib/r2-media";
+
+export const R2_IMAGE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 interface R2Config {
   accountId: string;
@@ -40,11 +45,13 @@ function readR2Config(): R2Config | null {
     return null;
   }
 
-  try {
-    const parsed = new URL(rawPublicUrl);
-    if (parsed.protocol !== "https:") return null;
-  } catch {
-    return null;
+  if (rawPublicUrl !== R2_MEDIA_PATH) {
+    try {
+      const parsed = new URL(rawPublicUrl);
+      if (parsed.protocol !== "https:") return null;
+    } catch {
+      return null;
+    }
   }
 
   return {
@@ -107,7 +114,7 @@ export async function uploadImageToR2(input: {
       Key: key,
       Body: input.buffer,
       ContentType: input.contentType,
-      CacheControl: "public, max-age=31536000, immutable",
+      CacheControl: R2_IMAGE_CACHE_CONTROL,
     })
   );
 
@@ -115,6 +122,27 @@ export async function uploadImageToR2(input: {
     key,
     url: `${cfg.publicBaseUrl}/${key}`,
   };
+}
+
+export async function readR2MediaImage(key: string, abortSignal: AbortSignal) {
+  const cfg = readR2Config();
+  if (cfg?.publicBaseUrl !== R2_MEDIA_PATH || !isR2ImageKey(key)) return null;
+
+  try {
+    const object = await getR2Client(cfg).send(
+      new GetObjectCommand({ Bucket: cfg.bucketName, Key: key }),
+      { abortSignal }
+    );
+    const body = object.Body?.transformToWebStream();
+    if (object.ContentType !== "image/webp") {
+      await body?.cancel();
+      return null;
+    }
+    return body ?? null;
+  } catch (error) {
+    if (error instanceof NoSuchKey) return null;
+    throw error;
+  }
 }
 
 export async function deleteR2ObjectByUrl(url: string): Promise<boolean> {

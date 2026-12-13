@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   Carousel,
   CarouselContent,
@@ -9,6 +8,7 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { ProductPhoto } from "@/components/catalog/product-photo";
 import { useProductGallery } from "@/hooks/catalog/use-product-gallery";
 import { cn } from "@/lib/utils";
 import type { ProductImage } from "@/interface/catalog";
@@ -34,7 +34,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
             {images.map((image, idx) => (
               <CarouselItem key={`${image.url}-${idx}`} className="pl-0">
                 <AspectRatio ratio={1}>
-                  <Image
+                  <ProductPhoto
                     src={image.url}
                     alt={image.alt}
                     fill
@@ -78,7 +78,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                   : "border-border opacity-70 hover:opacity-100"
               )}
             >
-              <Image
+              <ProductPhoto
                 src={image.url}
                 alt={image.alt}
                 fill

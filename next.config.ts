@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-function resolveR2Hostname(): string | null {
+function resolveR2PublicUrl(): URL | null {
   const raw = (
     process.env.NEXT_PUBLIC_R2_PUBLIC_URL ||
     process.env.R2_PUBLIC_URL ||
@@ -11,15 +11,17 @@ function resolveR2Hostname(): string | null {
   if (!raw) return null;
   try {
     const parsed = new URL(raw);
-    return parsed.protocol === "https:" ? parsed.hostname : null;
+    return parsed.protocol === "https:" ? parsed : null;
   } catch {
     return null;
   }
 }
 
-const r2Hostname = resolveR2Hostname();
-const imgSrcDirective = r2Hostname
-  ? `img-src 'self' data: blob: https://${r2Hostname}`
+const r2PublicUrl = resolveR2PublicUrl();
+const r2Hostname = r2PublicUrl?.hostname;
+const r2Origin = r2PublicUrl?.origin ?? "";
+const imgSrcDirective = r2Origin
+  ? `img-src 'self' data: blob: ${r2Origin}`
   : "img-src 'self' data: blob:";
 
 const securityHeaders = [
@@ -61,6 +63,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  env: {
+    NEXT_PUBLIC_R2_IMAGE_ORIGIN: r2Origin,
+  },
   images: {
     remotePatterns: [
       ...(r2Hostname
