@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useCommandSearch } from "@/hooks/layout/use-command-search";
 import { formatPrice } from "@/lib/format";
+import { getCategoryPath } from "@/lib/catalog-paths";
 
 export function CommandSearch({ onPrimary = false }: { onPrimary?: boolean }) {
   const {
@@ -105,7 +106,7 @@ export function CommandSearch({ onPrimary = false }: { onPrimary?: boolean }) {
                   key={category.slug}
                   value={`kategori ${category.name} ${category.shortName}`}
                   onSelect={() =>
-                    navigate(`/products?category=${category.slug}`)
+                    navigate(getCategoryPath(category.slug))
                   }
                 >
                   <Tag className="size-4 text-primary" aria-hidden="true" />

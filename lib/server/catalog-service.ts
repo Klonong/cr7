@@ -28,6 +28,7 @@ export function revalidateCatalog(slug?: string): void {
   revalidateTag(CATALOG_CACHE_TAG, { expire: 0 });
   revalidatePath("/");
   revalidatePath("/products");
+  revalidatePath("/products/category/[slug]", "page");
   revalidatePath("/sitemap.xml");
   if (slug) {
     revalidatePath(`/products/${slug}`);

@@ -21,6 +21,7 @@ import { FeaturedGrid } from "@/components/catalog/featured-grid";
 import { SpotlightCarousel } from "@/components/catalog/spotlight-carousel";
 import { OfficialStoreLinks } from "@/components/shared/official-store-links";
 import { getFeaturedProducts } from "@/lib/catalog-filters";
+import { getCategoryPath } from "@/lib/catalog-paths";
 import { getCatalogProducts } from "@/lib/server/catalog-service";
 import { getCatalogCategories } from "@/lib/server/category-service";
 import { getCatalogMotorcycles } from "@/lib/server/motorcycle-service";
@@ -302,7 +303,7 @@ export default async function HomePage() {
               return (
                 <Link
                   key={category.slug}
-                  href={`/products?category=${category.slug}`}
+                  href={getCategoryPath(category.slug)}
                   className="group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
                 >
                   <Card className="h-full gap-3 rounded-xl border border-border bg-card p-5 ring-0 transition-all duration-200 hover:border-primary hover:shadow-md">

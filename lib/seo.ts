@@ -1,8 +1,9 @@
-import { STORE_CONFIG, YOUTUBE_SHOWCASE_VIDEOS } from "@/config/store";
+import { STORE_CONFIG } from "@/config/store";
 import type { Category, Product } from "@/interface/catalog";
 import type { SeoBreadcrumbItem } from "@/interface/seo";
+import { getProductVariantDetails } from "@/lib/format";
 
-const DEFAULT_SITE_URL = "https://cr7racing.id";
+const DEFAULT_SITE_URL = "https://cr7racing.com";
 
 function normalizeSiteUrl(raw: string | undefined): string {
   const value = (raw || "").trim().replace(/\/+$/, "");
@@ -29,6 +30,15 @@ export function toAbsoluteUrl(pathOrUrl: string): string {
     ? pathOrUrl
     : `/${pathOrUrl}`;
   return `${SITE_URL}${normalizedPath}`;
+}
+
+export function summarizeDescription(text: string): string {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (normalized.length <= 160) return normalized;
+
+  const preview = normalized.slice(0, 159);
+  const lastSpace = preview.lastIndexOf(" ");
+  return `${lastSpace > 100 ? preview.slice(0, lastSpace) : preview}…`;
 }
 
 /**
@@ -64,7 +74,6 @@ export function buildOrganizationJsonLd(): Record<string, unknown> {
       STORE_CONFIG.youtubeChannelUrl,
       STORE_CONFIG.tiktokUrl,
       STORE_CONFIG.officialShopeeUrl,
-      STORE_CONFIG.officialTikTokShopUrl,
     ],
     contactPoint: [
       {
@@ -88,14 +97,6 @@ export function buildWebSiteJsonLd(): Record<string, unknown> {
     publisher: {
       "@id": `${SITE_URL}/#organization`,
     },
-    potentialAction: {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${SITE_URL}/products?q={search_term_string}`,
-      },
-      "query-input": "required name=search_term_string",
-    },
   };
 }
 
@@ -115,19 +116,20 @@ export function buildBreadcrumbJsonLd(
 }
 
 export function buildCatalogCollectionJsonLd(
-  products: readonly Product[]
+  products: readonly Product[],
+  { name, path }: SeoBreadcrumbItem
 ): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: "Katalog Part & Aksesoris Motor CR7 Racing",
-    url: toAbsoluteUrl("/products"),
+    name,
+    url: toAbsoluteUrl(path),
     inLanguage: "id-ID",
     isPartOf: { "@id": `${SITE_URL}/#website` },
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: products.length,
-      itemListElement: products.slice(0, 50).map((product, idx) => ({
+      itemListElement: products.map((product, idx) => ({
         "@type": "ListItem",
         position: idx + 1,
         url: toAbsoluteUrl(`/products/${product.slug}`),
@@ -143,39 +145,7 @@ export function buildProductJsonLd(
 ): Record<string, unknown> {
   const productUrl = toAbsoluteUrl(`/products/${product.slug}`);
   const images = product.images.map((img) => toAbsoluteUrl(img.url));
-  const variantPrices = (product.variants ?? [])
-    .map((v) => v.price)
-    .filter((p): p is number => typeof p === "number" && p > 0);
-  const allPrices = [product.price, ...variantPrices];
-  const lowPrice = Math.min(...allPrices);
-  const highPrice = Math.max(...allPrices);
-
-  const availability = product.inStock
-    ? "https://schema.org/InStock"
-    : "https://schema.org/OutOfStock";
-
-  const offers =
-    highPrice > lowPrice
-      ? {
-          "@type": "AggregateOffer",
-          url: productUrl,
-          priceCurrency: product.currency || "IDR",
-          lowPrice,
-          highPrice,
-          offerCount: Math.max(1, product.variants?.length ?? 1),
-          availability,
-          itemCondition: "https://schema.org/NewCondition",
-          seller: { "@id": `${SITE_URL}/#organization` },
-        }
-      : {
-          "@type": "Offer",
-          url: productUrl,
-          priceCurrency: product.currency || "IDR",
-          price: product.price,
-          availability,
-          itemCondition: "https://schema.org/NewCondition",
-          seller: { "@id": `${SITE_URL}/#organization` },
-        };
+  const { price, sku, inStock } = getProductVariantDetails(product, product.variants?.[0]);
 
   const additionalProperty = Object.entries(product.fullSpecs).map(
     ([name, value]) => ({
@@ -190,56 +160,30 @@ export function buildProductJsonLd(
     "@type": "Product",
     "@id": `${productUrl}#product`,
     name: product.name,
-    sku: product.sku,
-    mpn: product.sku,
+    sku,
     description: product.description,
-    image: images.length > 0 ? images : [toAbsoluteUrl("/opengraph-image")],
+    ...(images.length > 0 ? { image: images } : {}),
     url: productUrl,
     category: category?.name ?? product.category,
     brand: {
       "@type": "Brand",
       name: STORE_CONFIG.brandName,
     },
-    offers,
+    offers: {
+      "@type": "Offer",
+      url: productUrl,
+      priceCurrency: product.currency,
+      price,
+      availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+      seller: { "@id": `${SITE_URL}/#organization` },
+    },
     ...(additionalProperty.length > 0 ? { additionalProperty } : {}),
   };
 }
 
-export function buildProductFaqJsonLd(product: Product): Record<string, unknown> {
+export function buildAboutPageJsonLd(): Record<string, unknown> {
   return {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: [
-      {
-        "@type": "Question",
-        name: `Bagaimana cara membeli ${product.name}?`,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Website ini adalah katalog resmi CR7 Racing. Pilih varian yang diinginkan, lalu klik Beli di Shopee atau Beli di TikTok Shop untuk checkout aman dengan voucher dan COD.",
-        },
-      },
-      {
-        "@type": "Question",
-        name: "Apakah lampu LED wajib pakai relay set?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Untuk lampu tembak atau Bi-LED 30W ke atas, sangat disarankan menggunakan Kabel Relay Set 40A CR7 Racing agar tegangan aki stabil, cahaya maksimal, dan saklar standar motor tetap awet.",
-        },
-      },
-      {
-        "@type": "Question",
-        name: "Bagaimana cara klaim garansi resmi CR7 Racing?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Wajib merekam video unboxing saat paket diterima dan simpan kartu garansi CR7 Racing. Klaim langsung diproses melalui chat toko Shopee atau TikTok Shop dengan menyertakan nomor pesanan.",
-        },
-      },
-    ],
-  };
-}
-
-export function buildAboutPageJsonLd(): Array<Record<string, unknown>> {
-  const aboutPage: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "AboutPage",
     name: "Tentang CR7 Racing",
@@ -248,21 +192,4 @@ export function buildAboutPageJsonLd(): Array<Record<string, unknown>> {
     isPartOf: { "@id": `${SITE_URL}/#website` },
     mainEntity: { "@id": `${SITE_URL}/#organization` },
   };
-
-  const videos: Array<Record<string, unknown>> = YOUTUBE_SHOWCASE_VIDEOS.map(
-    (video) => ({
-      "@context": "https://schema.org",
-      "@type": "VideoObject",
-      name: video.title,
-      description: video.description,
-      thumbnailUrl: [
-        `https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`,
-      ],
-      embedUrl: `https://www.youtube-nocookie.com/embed/${video.youtubeId}`,
-      contentUrl: `https://www.youtube.com/watch?v=${video.youtubeId}`,
-      publisher: { "@id": `${SITE_URL}/#organization` },
-    })
-  );
-
-  return [aboutPage, ...videos];
 }

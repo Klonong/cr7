@@ -1,4 +1,4 @@
-import type { CurrencyCode } from "@/interface/catalog";
+import type { CurrencyCode, Product, ProductVariant } from "@/interface/catalog";
 
 export { STORE_CONFIG } from "@/config/store";
 
@@ -21,6 +21,17 @@ export function getDiscountPercent(
 ): number | null {
   if (!originalPrice || originalPrice <= price) return null;
   return Math.round(((originalPrice - price) / originalPrice) * 100);
+}
+
+export function getProductVariantDetails(
+  product: Product | null,
+  variant: ProductVariant | null | undefined
+) {
+  return {
+    price: variant?.price ?? product?.price ?? 0,
+    sku: variant?.sku ?? product?.sku ?? "",
+    inStock: Boolean(product?.inStock && (variant?.inStock ?? true)),
+  };
 }
 
 export function slugify(input: string): string {

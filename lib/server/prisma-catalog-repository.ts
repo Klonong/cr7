@@ -47,6 +47,7 @@ function mapProduct(row: PrismaProductWithVariants): Product {
   return {
     id: row.id,
     slug: row.slug,
+    updatedAt: row.updatedAt.toISOString(),
     sku: row.sku,
     name: row.name,
     category: row.categorySlug,

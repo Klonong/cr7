@@ -75,6 +75,7 @@ export interface ProductVariant {
 export interface Product {
   id: string;
   slug: string;
+  updatedAt?: string;
   sku: string;
   name: string;
   category: CategorySlug;

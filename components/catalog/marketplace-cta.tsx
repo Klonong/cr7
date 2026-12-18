@@ -25,7 +25,10 @@ export function MarketplaceCta({
   className,
 }: MarketplaceCtaProps) {
   const shopee = selectedVariant?.shopeeUrl || product.links.shopee;
-  const tiktokShop = selectedVariant?.tiktokShopUrl || product.links.tiktokShop;
+  const tiktokShop =
+    selectedVariant?.tiktokShopUrl || product.links.tiktokShop
+      ? STORE_CONFIG.officialTikTokShopUrl
+      : undefined;
   const isAvailable = selectedVariant
     ? product.inStock && selectedVariant.inStock
     : product.inStock;

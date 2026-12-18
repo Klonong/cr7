@@ -27,12 +27,12 @@ import {
 } from "@/lib/server/catalog-service";
 import { getCatalogCategories } from "@/lib/server/category-service";
 import { getRelatedProducts } from "@/lib/catalog-filters";
-import { formatPrice } from "@/lib/format";
+import { getCategoryPath } from "@/lib/catalog-paths";
 import { JsonLd } from "@/components/shared/json-ld";
 import {
   buildBreadcrumbJsonLd,
-  buildProductFaqJsonLd,
   buildProductJsonLd,
+  summarizeDescription,
   toAbsoluteUrl,
 } from "@/lib/seo";
 import { STORE_CONFIG } from "@/config/store";
@@ -51,9 +51,9 @@ export async function generateMetadata({
 
   const productPath = `/products/${product.slug}`;
   const productUrl = toAbsoluteUrl(productPath);
-  const priceText = formatPrice(product.price, product.currency);
-  const specsSummary = product.shortSpecs.slice(0, 3).join(" · ");
-  const description = `${product.name} (${product.sku}) — ${priceText}${specsSummary ? ` · ${specsSummary}` : ""}. Cek spesifikasi & order resmi di Shopee atau TikTok Shop CR7 Racing.`;
+  const description = summarizeDescription(
+    product.description.trim() || [product.name, ...product.shortSpecs].join(" · ")
+  );
   const ogImages = product.images
     .filter((img) => !img.url.toLowerCase().endsWith(".svg"))
     .map((img) => ({
@@ -69,6 +69,8 @@ export async function generateMetadata({
     },
     openGraph: {
       type: "website",
+      locale: "id_ID",
+      siteName: STORE_CONFIG.brandName,
       url: productUrl,
       title: `${product.name} | CR7 Racing`,
       description,
@@ -109,7 +111,7 @@ async function ProductDetailContent({
       ? [
           {
             name: category.shortName,
-            path: `/products?category=${category.slug}`,
+            path: getCategoryPath(category.slug),
           },
         ]
       : []),
@@ -119,7 +121,6 @@ async function ProductDetailContent({
   const structuredData = [
     buildProductJsonLd(product, category),
     buildBreadcrumbJsonLd(breadcrumbItems),
-    buildProductFaqJsonLd(product),
   ];
 
   return (
@@ -142,7 +143,7 @@ async function ProductDetailContent({
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbLink
-                  render={<Link href={`/products?category=${category.slug}`} />}
+                  render={<Link href={getCategoryPath(category.slug)} />}
                 >
                   {category.shortName}
                 </BreadcrumbLink>

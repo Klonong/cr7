@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { MarketplaceCta } from "@/components/catalog/marketplace-cta";
 import { useProductVariant } from "@/hooks/catalog/use-product-variant";
 import { formatPrice } from "@/lib/format";
+import { getCategoryPath } from "@/lib/catalog-paths";
 import { cn } from "@/lib/utils";
 import type { Category, Product } from "@/interface/catalog";
 
@@ -43,7 +44,7 @@ export function ProductDetailPurchase({
         <div className="flex flex-wrap items-center gap-2">
           {category && (
             <Link
-              href={`/products?category=${category.slug}`}
+              href={getCategoryPath(category.slug)}
               className="text-xs font-semibold uppercase tracking-wider text-primary hover:underline"
             >
               {category.shortName}

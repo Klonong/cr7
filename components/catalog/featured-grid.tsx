@@ -23,10 +23,7 @@ export function FeaturedGrid({
     return (
       <div className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
         <p className="text-sm font-semibold text-foreground">
-          Belum ada produk di katalog database.
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Jalankan seed database atau tambahkan produk baru melalui panel admin.
+          Belum ada produk untuk ditampilkan.
         </p>
       </div>
     );

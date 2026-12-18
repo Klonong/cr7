@@ -20,6 +20,7 @@ import { OfficialStoreLinks } from "@/components/shared/official-store-links";
 import { STORE_CONFIG } from "@/config/store";
 import { useFooterCategories } from "@/hooks/layout/use-footer-categories";
 import { cn } from "@/lib/utils";
+import { getCategoryPath } from "@/lib/catalog-paths";
 
 const SOCIAL_LINKS = [
   {
@@ -89,7 +90,7 @@ export function Footer() {
               {categories.map((category) => (
                 <li key={category.slug}>
                   <Link
-                    href={`/products?category=${category.slug}`}
+                    href={getCategoryPath(category.slug)}
                     className="hover:text-[#fefefe] transition-colors"
                   >
                     {category.name}

@@ -1,6 +1,7 @@
 import type { MotorcycleType, ProductBadge } from "@/interface/catalog";
 import type { HomeContent } from "@/interface/home";
 
+const tiktokUrl = "https://www.tiktok.com/@cr7racingofficial?_r=1&_t=ZS-9CKGDtcV059";
 const whatsappContactNumber = "0895 4009 99132";
 const whatsappInternationalNumber = whatsappContactNumber
   .replace(/\s/g, "")
@@ -10,45 +11,15 @@ export const STORE_CONFIG = {
   brandName: "CR7 Racing",
   // brandTagline: "Katalog Resmi Aksesori & Lampu Motor",
   officialShopeeUrl: "https://id.shp.ee/F6SivkTs",
-  officialTikTokShopUrl: "https://shop.tiktok.com/",
+  officialTikTokShopUrl: tiktokUrl,
   instagramUrl: "https://www.instagram.com/cr7racing.id?cnvx=b253MnZsbmtmMDFh",
   youtubeChannelUrl: "https://youtube.com/@cr7racingofficial?si=IB0Xn5BZhYQ2VSwd",
-  tiktokUrl: "https://www.tiktok.com/@cr7racing.id",
+  tiktokUrl,
   whatsappContactNumber,
   whatsappConsultUrl: `https://wa.me/${whatsappInternationalNumber}?text=Halo%20CR7%20Racing%2C%20saya%20ingin%20tanya%20produk%20dan%20kecocokan%20aksesoris%20motor`,
   operatingHours: "Senin – Sabtu · 09:00 – 18:00 WIB",
   location: "Jakarta, Indonesia",
 } as const;
-
-export const YOUTUBE_SHOWCASE_VIDEOS = [
-  {
-    id: "yt-beam-test",
-    youtubeId: "dQw4w9WgXcQ",
-    title: "Tes Sorot Malam CR7 SQL 3 Mata Laser 60W — Cutoff Rata Anti Silau",
-    duration: "04:15",
-    category: "Tes Lampu LED",
-    description:
-      "Pengujian langsung sorot lampu 6000K putih dan 3000K kuning di jalan gelap dan kondisi hujan deras.",
-  },
-  {
-    id: "yt-biled-install",
-    youtubeId: "M7lc1UVf-VE",
-    title: "Panduan Pemasangan Bi-LED Projector 2.5 Inci & Relay Set 40A",
-    duration: "06:40",
-    category: "Tutorial Pasang",
-    description:
-      "Langkah demi langkah pemasangan relay waterproof 40A agar arus kelistrikan motor stabil dan aman.",
-  },
-  {
-    id: "yt-cnc-review",
-    youtubeId: "ysz5S6PUM-U",
-    title: "Review Detail Handle Rem CNC 6-Click & Spion Bar-End CR7 Racing",
-    duration: "03:28",
-    category: "Review CNC",
-    description:
-      "Melihat presisi bahan aluminium billet 6061-T6 dan ergonomi setelan 6 klik untuk harian maupun touring.",
-  },
-] as const;
 
 export const PRIMARY_NAV_LINKS = [
   { label: "Katalog", href: "/products" },
@@ -104,7 +75,7 @@ export const EMPTY_HOME_CONTENT: HomeContent = {
     eyebrow: "Katalog Resmi Aksesoris Motor CR7 Racing",
     headline: "Aksesori & Lampu LED Motor CR7 Racing",
     subheadline:
-      "Jelajahi katalog resmi lampu LED dan part CNC CR7 Racing langsung dari database.",
+      "Jelajahi lampu LED dan aksesori CNC CR7 Racing. Cek spesifikasi, kecocokan motor, dan pilihan pembelian di toko resmi.",
     primaryCtaLabel: "Lihat Semua Katalog",
     primaryCtaHref: "/products",
     heroImageUrl: "/images/hero-led.svg",

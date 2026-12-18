@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { getDiscountPercent } from "@/lib/format";
+import { getDiscountPercent, getProductVariantDetails } from "@/lib/format";
 import type { Category, Product } from "@/interface/catalog";
 
 export function useProductVariant(
@@ -46,13 +46,11 @@ export function useProductVariant(
   const category = product
     ? categories?.find((c) => c.slug === product.category)
     : undefined;
-  const displayPrice = selectedVariant?.price ?? product?.price ?? 0;
-  const displaySku = selectedVariant?.sku ?? product?.sku ?? "";
-  const isAvailable = product
-    ? selectedVariant
-      ? product.inStock && selectedVariant.inStock
-      : product.inStock
-    : false;
+  const {
+    price: displayPrice,
+    sku: displaySku,
+    inStock: isAvailable,
+  } = getProductVariantDetails(product, selectedVariant);
   const discount = product
     ? getDiscountPercent(displayPrice, product.originalPrice)
     : null;

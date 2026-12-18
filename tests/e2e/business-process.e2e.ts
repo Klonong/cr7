@@ -775,9 +775,9 @@ async function main() {
             {
               name: "Putih 6000K",
               sku: `E2E-W-${runId.slice(-4).toUpperCase()}`,
-              price: 350000,
+              price: 355000,
               colorHex: "#E0F2FE",
-              inStock: true,
+              inStock: false,
             },
             {
               name: "Kuning 3000K",
@@ -828,14 +828,40 @@ async function main() {
       assert.ok(found, "New product must appear in public GET /api/products");
       assert.equal(found.images.length, 2);
 
-      // PDP SSR HTML returns 200 with Product, BreadcrumbList & FAQPage JSON-LD
+      // Product JSON-LD matches the price and stock shown for the default variant.
       const pdpRes = await api(`/products/${testProductSlug}`);
       assert.equal(pdpRes.status, 200);
       const html = await pdpRes.text();
       assert.match(html, /application\/ld\+json/);
       assert.match(html, /"@type":"Product"/);
-      assert.match(html, /"@type":"FAQPage"/);
+      assert.match(html, /"@type":"Offer"[^}]+"price":355000[^}]+OutOfStock/);
+      assert.doesNotMatch(html, /"@type":"AggregateOffer"/);
       assert.match(html, /"@type":"BreadcrumbList"/);
+
+      const categoryPath = `/products/category/${testCategorySlug}`;
+      const categoryRes = await api(categoryPath);
+      assert.equal(categoryRes.status, 200);
+      const categoryHtml = await categoryRes.text();
+      assert.ok(categoryHtml.includes(`href="/products/${testProductSlug}"`));
+      const categoryCanonical = new RegExp(`rel="canonical" href="[^\"]+${categoryPath}"`);
+      assert.match(categoryHtml, categoryCanonical);
+      assert.match(categoryHtml, /"@type":"CollectionPage"/);
+
+      const filteredRes = await api(`/products?category=${testCategorySlug}`);
+      assert.equal(filteredRes.status, 200);
+      assert.match(await filteredRes.text(), categoryCanonical);
+
+      const searchRes = await api(`/products?q=${runId}`);
+      assert.equal(searchRes.status, 200);
+      assert.match(await searchRes.text(), /name="robots" content="noindex, follow"/);
+
+      const sitemapRes = await api("/sitemap.xml");
+      assert.equal(sitemapRes.status, 200);
+      const sitemapXml = await sitemapRes.text();
+      assert.ok(sitemapXml.includes(`${categoryPath}</loc>`));
+      assert.ok(sitemapXml.includes(`/products/${testProductSlug}</loc>`));
+      assert.match(sitemapXml, /<lastmod>[^<]+<\/lastmod>/);
+      assert.ok(sitemapXml.includes(`${uploadedWebp1}</image:loc>`));
 
       // Category in use cannot be deleted (409 referential integrity)
       const blockedCatDelete = await api(

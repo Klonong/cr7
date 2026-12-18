@@ -20,4 +20,6 @@ export function revalidateCategories(): void {
   revalidatePath("/");
   revalidatePath("/products");
   revalidatePath("/products/[slug]", "page");
+  revalidatePath("/products/category/[slug]", "page");
+  revalidatePath("/sitemap.xml");
 }

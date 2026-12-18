@@ -30,6 +30,7 @@ import { AdminFeedbackBanner } from "@/components/admin/admin-feedback-banner";
 import { CategoryEditDialog } from "@/components/admin/category-edit-dialog";
 import { useAdminCategories } from "@/hooks/admin/use-admin-categories";
 import { cn } from "@/lib/utils";
+import { getCategoryPath } from "@/lib/catalog-paths";
 import type { Category, Product } from "@/interface/catalog";
 
 interface CategoriesManagerProps {
@@ -203,7 +204,7 @@ export function CategoriesManager({
 
                   <div className="flex items-center justify-between gap-2 border-t border-border bg-muted/30 px-5 py-3">
                     <Link
-                      href={`/products?category=${category.slug}`}
+                      href={getCategoryPath(category.slug)}
                       target="_blank"
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                     >

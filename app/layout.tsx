@@ -37,21 +37,6 @@ export const metadata: Metadata = {
   authors: [{ name: STORE_CONFIG.brandName, url: SITE_URL }],
   creator: STORE_CONFIG.brandName,
   publisher: STORE_CONFIG.brandName,
-  keywords: [
-    "CR7 Racing",
-    "lampu LED motor",
-    "Bi-LED projector motor",
-    "lampu tembak SQL 3 mata",
-    "aksesoris motor CNC",
-    "handle rem CNC",
-    "frame slider motor",
-    "holder HP motor anti getar",
-    "relay set lampu tembak",
-    "sparepart motor NMAX PCX Vario Aerox",
-  ],
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     locale: "id_ID",

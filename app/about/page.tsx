@@ -35,24 +35,24 @@ import {
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Tentang Kami — Profil, Standar IP67 & Review Video",
+  title: "Tentang Kami & Kontak Resmi",
   description:
-    "Mengenal CR7 Racing — profil merek, standar ketahanan air IP67, garansi resmi, channel YouTube uji sorot lampu LED, serta tautan toko resmi Shopee dan TikTok Shop.",
+    "Kenali CR7 Racing Indonesia, layanan konsultasi aksesori motor, garansi produk, dan toko resmi kami di Shopee dan TikTok Shop.",
   alternates: {
     canonical: "/about",
   },
   openGraph: {
     type: "website",
     url: toAbsoluteUrl("/about"),
-    title: "Tentang CR7 Racing — Profil, Standar IP67 & Review Video",
+    title: "Tentang CR7 Racing & Kontak Resmi",
     description:
-      "Profil resmi CR7 Racing, pengujian sorot cutoff malam di YouTube, serta layanan konsultasi teknisi via WhatsApp.",
+      "Profil CR7 Racing, konsultasi aksesori motor via WhatsApp, dan tautan toko resmi.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Tentang CR7 Racing — Profil, Standar IP67 & Review Video",
     description:
-      "Profil resmi CR7 Racing, pengujian sorot cutoff malam di YouTube, serta layanan konsultasi teknisi via WhatsApp.",
+      "Profil CR7 Racing, konsultasi aksesori motor via WhatsApp, dan tautan toko resmi.",
   },
 };
 
@@ -88,11 +88,11 @@ export default function AboutPage() {
     { name: "Beranda", path: "/" },
     { name: "Tentang Kami", path: "/about" },
   ]);
-  const aboutAndVideoJsonLd = buildAboutPageJsonLd();
+  const aboutJsonLd = buildAboutPageJsonLd();
 
   return (
     <div className="mx-auto w-full max-w-[1320px] px-4 py-8 sm:px-6 lg:px-8 space-y-14">
-      <JsonLd data={[breadcrumbJsonLd, ...aboutAndVideoJsonLd]} />
+      <JsonLd data={[breadcrumbJsonLd, aboutJsonLd]} />
       {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>

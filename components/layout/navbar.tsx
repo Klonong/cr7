@@ -18,6 +18,7 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { OfficialStoreLinks } from "@/components/shared/official-store-links";
 import { PRIMARY_NAV_LINKS } from "@/config/store";
 import { useNavbar } from "@/hooks/layout/use-navbar";
+import { getCategoryPath } from "@/lib/catalog-paths";
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
@@ -115,7 +116,7 @@ export function Navbar() {
                   {categories.map((category) => (
                     <Link
                       key={category.slug}
-                      href={`/products?category=${category.slug}`}
+                      href={getCategoryPath(category.slug)}
                       onClick={closeMobileMenu}
                       className="flex min-h-[44px] items-center rounded-md px-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
