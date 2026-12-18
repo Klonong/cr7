@@ -44,3 +44,18 @@ Set `ADMIN_SEED_USERNAME` and a unique `ADMIN_SEED_PASSWORD` of at least 15 char
 Browser admin writes require the request's same-origin `Origin` header. For a self-hosted reverse proxy, preserve the public `Host` and set the forwarded protocol at the ingress. To enable per-IP login limits, `TRUSTED_CLIENT_IP_HEADER` can name a header your ingress always overwrites with one client IP. Vercel uses its platform-provided `X-Forwarded-For`.
 
 Keep Cloudflare R2 credentials in the hosting environment or an ignored local `.env`. Revoke any keys that were committed to Git, and install replacement bucket-scoped credentials in the host.
+
+## Production deployment
+
+Pushes to `main` run lint in GitHub Actions. The [deployment workflow](.github/workflows/deploy-production.yml) then publishes the approved commit through GitHub’s Deployments API. The Tencent VPS polls for these requests over HTTPS, builds the commit with the existing production environment, and switches releases after the build passes. It restores the previous release if the new one fails its startup checks. GitHub Actions checks the exact deployed commit, homepage, and catalog API over public HTTPS before marking the deployment successful.
+
+On the production VPS, install these files as root from the reviewed repository revision. The existing `cr7.service`, `/srv/cr7` release directory, and `/etc/cr7/app.env` provide the application and database settings.
+
+```sh
+install -m 0755 scripts/deploy/vps.sh /usr/local/sbin/cr7-deploy
+install -m 0644 scripts/deploy/cr7-deploy.{service,timer} /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now cr7-deploy.timer
+```
+
+Check VPS logs with `journalctl -u cr7-deploy.service`. The workflow can also be run manually from `main` to retry a failed deployment. If Prisma reports pending migrations, the VPS keeps serving the previous release until the migrations are applied and the workflow is rerun.

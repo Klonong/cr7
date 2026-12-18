@@ -1,0 +1,10 @@
+[Unit]
+Description=Check GitHub for approved CR7 Racing releases
+
+[Timer]
+OnActiveSec=5s
+OnUnitInactiveSec=90s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

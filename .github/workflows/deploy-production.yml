@@ -1,0 +1,101 @@
+name: Deploy to Tencent VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cr7-production-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+  deploy:
+    if: github.repository == 'Klonong/cr7'
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 19
+    permissions:
+      contents: read
+      deployments: write
+    env:
+      SITE_URL: https://cr7racing.com
+    steps:
+      - name: Request VPS deployment
+        id: request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ $main_sha != "$GITHUB_SHA" ]]; then
+            echo 'A newer commit is already on main. Skipping this deployment.'
+            exit 0
+          fi
+
+          deployment_id=$(jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" '{
+            ref: $sha, task: "deploy:vps", environment: "production",
+            auto_merge: false, required_contexts: [], production_environment: true,
+            payload: {run_id: $run}
+          }' | gh api --method POST "repos/$GITHUB_REPOSITORY/deployments" --input - --jq .id)
+          [[ $deployment_id =~ ^[0-9]+$ ]]
+          echo "id=$deployment_id" >> "$GITHUB_OUTPUT"
+          gh api "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses" \
+            -f state=in_progress -f environment_url="$SITE_URL" --silent
+
+      - name: Verify the commit and public site
+        id: verify
+        if: steps.request.outputs.id != ''
+        run: |
+          deadline=$((SECONDS + 960))
+          attempt=0
+          while (( SECONDS < deadline )); do
+            attempt=$((attempt + 1))
+            probe="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
+            if served_sha=$(curl -fsS --max-time 8 -H 'Cache-Control: no-cache' \
+                "$SITE_URL/deployment-version.txt?check=$probe" 2>/dev/null) \
+              && [[ $served_sha == "$GITHUB_SHA" ]] \
+              && curl -fsS --max-time 8 "$SITE_URL/" -o /dev/null \
+              && curl -fsS --max-time 8 "$SITE_URL/api/products" | jq -e '.products | type == "array"' >/dev/null; then
+              echo "Verified $GITHUB_SHA on $SITE_URL"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Production did not serve $GITHUB_SHA and a healthy catalog within the release window."
+          exit 1
+
+      - name: Update GitHub deployment status
+        if: always() && steps.request.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_ID: ${{ steps.request.outputs.id }}
+          VERIFICATION: ${{ steps.verify.outcome }}
+        run: |
+          state=failure
+          if [[ $VERIFICATION == success ]]; then state=success; fi
+          gh api "repos/$GITHUB_REPOSITORY/deployments/$DEPLOYMENT_ID/statuses" \
+            -f state="$state" -f environment_url="$SITE_URL" \
+            -f log_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --silent

@@ -1,0 +1,10 @@
+[Unit]
+Description=Deploy the approved CR7 Racing GitHub release
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cr7-deploy
+TimeoutStartSec=15min
+TimeoutStopSec=45s
