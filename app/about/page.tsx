@@ -222,7 +222,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Official YouTube Channel & Embedded Video Player */}
+      {/* YouTube Shorts */}
       <YoutubeShowcase />
 
       {/* Store Info & Official Marketplace Links */}
